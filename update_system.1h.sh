@@ -1,7 +1,7 @@
 #!/bin/zsh
 
 # <bitbar.title>macOS Software Update & Migration Toolkit</bitbar.title>
-# <bitbar.version>v1.7.19</bitbar.version>
+# <bitbar.version>v1.7.20</bitbar.version>
 # <bitbar.author>pr-fuzzylogic</bitbar.author>
 # <bitbar.author.github>pr-fuzzylogic</bitbar.author.github>
 # <bitbar.desc>Monitors Homebrew and App Store updates, tracks history and stats.</bitbar.desc>
@@ -333,6 +333,20 @@ refresh_swiftbar() {
     else
         open -g "swiftbar://refreshplugin?name=$(basename "$SCRIPT_FILE")"
     fi
+}
+
+# Moves a freshly generated cache file into place and reports whether its content changed
+# Returns 0 if the content differs from the previous cache or no cache existed yet, 1 if unchanged
+# Background checks refresh SwiftBar only on change, so an unchanged result never starts another cycle
+replace_cache_if_changed() {
+    local new_file="$1"
+    local target_file="$2"
+    if [[ -f "$target_file" ]] && cmp -s "$new_file" "$target_file"; then
+        rm -f "$new_file"
+        return 1
+    fi
+    mv "$new_file" "$target_file"
+    return 0
 }
 
 # Launch update script in the configured terminal app
@@ -1571,7 +1585,8 @@ except Exception:
                 cargo install-update -a --list | awk '/^[a-zA-Z0-9_-]+ v[0-9.]+ -> v[0-9.]+$/ {print "cargo|" $1 "|" $2 "|" $4}' | tr -d 'v' >> "$temp_cache" 2>/dev/null || true
             fi
 
-            mv "$temp_cache" "$APP_DIR/.devtools_cache"
+            devtools_changed=0
+            replace_cache_if_changed "$temp_cache" "$APP_DIR/.devtools_cache" && devtools_changed=1
 
             temp_installed="$(mktemp "${TMPDIR:-/tmp}/devtools_installed.XXXXXX")"
             if command -v npm >/dev/null 2>&1; then
@@ -1592,10 +1607,11 @@ except Exception:
             if command -v cargo >/dev/null 2>&1; then
                 cargo install --list 2>/dev/null | awk '/^[a-zA-Z0-9_-]+ v/ { print "cargo|" $1 "|" substr($2, 2, length($2)-2) }' >> "$temp_installed" 2>/dev/null || true
             fi
-            mv "$temp_installed" "$APP_DIR/.devtools_installed_cache"
+            replace_cache_if_changed "$temp_installed" "$APP_DIR/.devtools_installed_cache" && devtools_changed=1
 
             date +%s > "$APP_DIR/.last_devtools_check"
-            refresh_swiftbar
+            # Refresh only when results changed, otherwise the refreshed run would start the next cycle
+            if (( devtools_changed )); then refresh_swiftbar; fi
         ) &!
     fi
 fi
@@ -1644,9 +1660,11 @@ if [[ "$VULNS_SUPPORTED" == "1" ]]; then
                 # Extract package names and vulnerabilities
                 HOMEBREW_NO_COLOR=1 brew vulns --severity=high 2>&1 | perl -pe 's/\e\[[\d;]*[a-zA-Z]//g' | awk '{ sub(/^[[:space:]]+/, "") } /^[^[:space:]]+ \([0-9]/ || /^(CVE|OSV)-/' > "$temp_vulns" || true
 
-                mv "$temp_vulns" "$VULNS_CACHE_FILE"
+                vulns_changed=0
+                replace_cache_if_changed "$temp_vulns" "$VULNS_CACHE_FILE" && vulns_changed=1
                 date +%s > "$VULNS_LAST_CHECK_FILE"
-                refresh_swiftbar
+                # Refresh only when results changed, otherwise the refreshed run would start the next cycle
+                if (( vulns_changed )); then refresh_swiftbar; fi
             ) &!
         fi
     fi
@@ -1754,9 +1772,11 @@ if [[ "$MACOS_ENABLED" == "1" ]]; then
                     parsed_output=""
                 fi
                 echo "$parsed_output" | grep -v '^$' > "$temp_cache" || true
-                mv "$temp_cache" "$MACOS_CACHE_FILE"
+                macos_changed=0
+                replace_cache_if_changed "$temp_cache" "$MACOS_CACHE_FILE" && macos_changed=1
                 date +%s > "$MACOS_LAST_CHECK_FILE"
-                refresh_swiftbar
+                # Refresh only when results changed, otherwise the refreshed run would start the next cycle
+                if (( macos_changed )); then refresh_swiftbar; fi
             ) &!
         fi
     fi
