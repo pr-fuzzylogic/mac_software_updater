@@ -1,7 +1,7 @@
 #!/bin/zsh
 
 # <bitbar.title>macOS Software Update & Migration Toolkit</bitbar.title>
-# <bitbar.version>v1.7.20</bitbar.version>
+# <bitbar.version>v1.7.21</bitbar.version>
 # <bitbar.author>pr-fuzzylogic</bitbar.author>
 # <bitbar.author.github>pr-fuzzylogic</bitbar.author.github>
 # <bitbar.desc>Monitors Homebrew and App Store updates, tracks history and stats.</bitbar.desc>
@@ -1069,7 +1069,7 @@ fi
 if [[ "$1" == "about_dialog" ]]; then
     TERM_APP="/System/Applications/Utilities/Terminal.app"
 
-    BUTTON=$(osascript -e 'on run {ver, termPath}' -e 'tell application "System Events"' -e 'activate' -e 'set myResult to display dialog "Mac Software Updater" & return & "Version " & ver & return & return & "An automated toolkit to monitor and update Homebrew & App Store applications." & return & return & "Created by: pr-fuzzylogic" with title "About" buttons {"Visit Codeberg", "Visit GitHub", "Close"} default button "Close" cancel button "Close" with icon POSIX file (termPath & "/Contents/Resources/Terminal.icns")' -e 'return button returned of myResult' -e 'end tell' -e 'end run' -- "$VERSION" "$TERM_APP")
+    BUTTON=$(osascript -e 'on run {ver, termPath}' -e 'tell application "System Events"' -e 'activate' -e 'set myResult to display dialog "Mac Software Updater" & return & "Version " & ver & return & return & "An automated toolkit to monitor and update Homebrew, App Store & npm applications." & return & return & "Created by: pr-fuzzylogic" with title "About" buttons {"Visit Codeberg", "Visit GitHub", "Close"} default button "Close" cancel button "Close" with icon POSIX file (termPath & "/Contents/Resources/Terminal.icns")' -e 'return button returned of myResult' -e 'end tell' -e 'end run' -- "$VERSION" "$TERM_APP")
 
     if [[ "$BUTTON" == "Visit GitHub" ]]; then
         open "$PROJECT_URL"
@@ -2477,7 +2477,7 @@ if [[ "$has_ignored" == "true" ]]; then
 
         # Single line definition to prevent indentation bugs
         safe_name=$(swiftbar_sq_escape "$display_name")
-        local item="----   $display_name | size=11 font=Monaco color=$COLOR_INFO sfimage=$item_icon trim=true"$'\n'"------   Unignore | bash='$script_path' param1=unignore_app param2=$ig_type param3=\"$ig_id\" param4=\"$display_name\" terminal=false refresh=true sfimage=eye"
+        local item="----   $display_name | size=11 font=Monaco color=$COLOR_INFO sfimage=$item_icon trim=true"$'\n'"------   Unignore | bash='$script_path' param1=unignore_app param2=$ig_type param3=\"$ig_id\" param4='$safe_name' terminal=false refresh=true sfimage=eye"
 
         if [[ "$ig_type" == "cask" ]]; then
             menu_casks+="$item"$'\n'

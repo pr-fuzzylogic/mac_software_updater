@@ -11,7 +11,7 @@ ask_confirmation() {
     [[ "$response" == "y" || "$response" == "Y" ]]
 }
 
-echo "${fg[red]}=== Mac Software Updater: Uninstaller v1.4.9 ===${reset_color}"
+echo "${fg[red]}=== Mac Software Updater: Uninstaller v1.7.21 ===${reset_color}"
 
 # 1. Remove the SwiftBar Plugin
 echo ""
@@ -22,11 +22,11 @@ EXPANDED_DIR="${PLUGIN_DIR/#\~/$HOME}"
 
 if [[ -d "$EXPANDED_DIR" ]]; then
 	# Null modifier prevents script failure if no matching files are found in strict mode
-    FILES=($EXPANDED_DIR/update_system.*.sh(N))
-    if [[ ${#FILES[@]} -gt 0 && -e ${FILES[1]} ]]; then
+    FILES=("$EXPANDED_DIR"/update_system.*.sh(N))
+    if [[ ${#FILES[@]} -gt 0 && -e "${FILES[1]}" ]]; then
         echo "Found plugin(s) in: $EXPANDED_DIR"
         if ask_confirmation "Delete update_system script from SwiftBar?"; then
-            rm -f $EXPANDED_DIR/update_system.*.sh
+            rm -f "${FILES[@]}"
             echo "Plugin removed."
         fi
     else

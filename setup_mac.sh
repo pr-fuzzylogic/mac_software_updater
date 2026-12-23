@@ -22,6 +22,7 @@ if [[ "$1" == "migrate" || ( "$1" == "run" && "$2" == "migrate" ) ]]; then
     MIGRATE_ONLY=1
     [[ -f "$APP_DIR/settings.conf" ]] && source "$APP_DIR/settings.conf" 2>/dev/null || true
     MAS_ENABLED="${MAS_ENABLED:-1}"
+    GLOBAL_REFRESH="${GLOBAL_REFRESH:-1}"
 fi
 
 echo ""
@@ -33,7 +34,7 @@ echo "${fg[blue]}██║ ╚═╝ ██║██║  ██║╚███�
 echo "${fg[blue]}╚═╝     ╚═╝╚═╝  ╚═╝ ╚═════╝ ╚═════╝ ╚══════╝${reset_color}"
 echo ""
 echo "${fg[cyan]}--------------------------------------------------${reset_color}"
-echo "${fg[bold]}  mac_software_updater${reset_color} v1.7.9"
+echo "${fg[bold]}  mac_software_updater${reset_color} v1.7.21"
 echo "${fg[cyan]}  Software Update & Application Migration Toolkit${reset_color}"
 echo "${fg[cyan]}--------------------------------------------------${reset_color}"
 echo "This script will: "
@@ -831,8 +832,19 @@ if [[ "$RUN_MIGRATION" -eq 1 ]]; then
         sudo_reset
         echo ""
         echo "${fg[green]}Migration finished. Unmonitored applications list updated.${reset_color}"
-        open -g "swiftbar://refreshallplugins" 2>/dev/null || true
-        exit 0
+        if [[ "${GLOBAL_REFRESH:-1}" == "1" ]]; then
+            open -g "swiftbar://refreshallplugins" 2>/dev/null || true
+        else
+            existing_dir=$(defaults read com.ameba.SwiftBar PluginDirectory 2>/dev/null || echo "")
+            expanded_dir="${existing_dir/#\~/$HOME}"
+            plugin_files=("$expanded_dir"/update_system.*.sh(N))
+            if [[ ${#plugin_files[@]} -gt 0 ]]; then
+                open -g "swiftbar://refreshplugin?name=$(basename "${plugin_files[1]}")" 2>/dev/null || true
+            else
+                open -g "swiftbar://refreshallplugins" 2>/dev/null || true
+            fi
+        fi
+    exit 0
     fi
 fi
 
@@ -908,6 +920,11 @@ if [[ -d "/Applications/Alacritty.app" ]]; then
     echo "  ${fg[green]}✓${reset_color} Alacritty detected"
 fi
 
+if [[ -d "/Applications/Ghostty.app" ]]; then
+    detected_terminals+=("Ghostty")
+    echo "  ${fg[green]}✓${reset_color} Ghostty detected"
+fi
+
 echo "  ${fg[green]}✓${reset_color} Terminal (Apple) available"
 
 # Present terminal selection if user has options
@@ -941,11 +958,14 @@ cat > "$CONFIG_FILE" << EOF
 # Generated on $(date)
 
 # Terminal app to use for running updates
-# Valid values Terminal iTerm Warp Alacritty Ghostty
+# Valid values Terminal iTerm2 Warp Alacritty Ghostty
 PREFERRED_TERMINAL="$SELECTED_TERMINAL"
 
 # App Store Updates Enabled or Disabled
 MAS_ENABLED="$MAS_ENABLED"
+
+# macOS System Updates Enabled or Disabled
+MACOS_ENABLED="1"
 
 # Developer Tools Updates Enabled or Disabled
 DEVTOOLS_ENABLED="$DEVTOOLS_ENABLED"
@@ -989,8 +1009,14 @@ chmod +x "$APP_DIR/uninstall.sh"
 
 # Backup Setup Script to App Support
 echo "Backing up Setup Wizard..."
-cp "$0" "$APP_DIR/setup_mac.sh"
-chmod +x "$APP_DIR/setup_mac.sh"
+if [[ -f "$0" && "$0" == *setup_mac.sh ]]; then
+    cp "$0" "$APP_DIR/setup_mac.sh"
+elif [[ -f "./setup_mac.sh" ]]; then
+    cp "./setup_mac.sh" "$APP_DIR/setup_mac.sh"
+elif ! download_with_failover "setup_mac.sh" "$APP_DIR/setup_mac.sh"; then
+    echo "${fg[yellow]}Warning: Could not back up setup_mac.sh to $APP_DIR.${reset_color}"
+fi
+[[ -f "$APP_DIR/setup_mac.sh" ]] && chmod +x "$APP_DIR/setup_mac.sh"
 
 # Remove utility scripts from SwiftBar Plugin Directory if they exist (bug in previous version)
 echo "Cleaning up SwiftBar Plugin Directory..."

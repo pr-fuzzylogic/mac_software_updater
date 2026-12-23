@@ -2,7 +2,7 @@
 
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Last Commit](https://img.shields.io/gitea/last-commit/pr-fuzzylogic/mac_software_updater?gitea_url=https%3A%2F%2Fcodeberg.org&label=last%20update&color=blue)](https://codeberg.org/pr-fuzzylogic/mac_software_updater/commits/branch/main)
-[![Version](https://img.shields.io/badge/version-1.7.2-blue)](https://codeberg.org/pr-fuzzylogic/mac_software_updater/releases)
+[![Version](https://img.shields.io/badge/version-1.7.21-blue)](https://codeberg.org/pr-fuzzylogic/mac_software_updater/releases)
 
 ![Platform](https://img.shields.io/badge/macOS-12%2B-blue?logo=apple&logoColor=white)
 ![Zsh](https://img.shields.io/badge/shell-Zsh-blue?logo=gnu-bash&logoColor=white)
@@ -33,13 +33,14 @@ Mac Software Updater is a targeted automation tool designed to bring order to yo
 * **One-Click Update:** Runs `brew upgrade`, `mas upgrade`, and global dev tools updates in a terminal window with a single click.
 * **Built-in Uninstaller:** A dedicated script to safely remove the toolkit and its logs.
 * **Smart History:** Tracks how many updates you've installed over the last 7 and 30 days.
-* **Apple Silicon Ready:** Works natively on M1/M2/M3 and Intel Macs.
+* **Apple Silicon Ready:** Works natively on Apple Silicon and Intel Macs.
 * **Resilient Updates:** Features a smart failover system that automatically switches to a backup server (Codeberg) if GitHub is unreachable.
 * **Granular Control:** Easily ignore (pin) specific updates directly from the menu if you need to stay on an older version.
 * **Modular Updates:** Optional App Store and Developer Tools (`npm`, `pipx`, `cargo`) support. Enable or disable these modules globally if you prefer to manage them manually.
 * **Vulnerability Auditing:** Alerts on high-severity security vulnerabilities in Homebrew packages (powered by `brew vulns`), linking directly to OSV databases with an option to run interactive terminal scans.
 * **macOS System Updates:** Detects pending system software updates (macOS, Safari) and provides one-click access to macOS System Settings.
 * **Configurable Refresh Scope:** Control whether menu actions trigger a single plugin reload or a global SwiftBar refresh.
+* **Unmonitored Apps Tracking:** Lists applications not managed by Homebrew or the App Store, with options to reveal them in Finder or hide them from the list.
 
 ## ⚙️ How It Works
 
@@ -142,6 +143,10 @@ Manage the plugin behavior directly from the menu.
 | **Dev Tools** | Toggle `npm`, `pipx`*, and `cargo` integration on/off directly from the menu. |
 | **macOS Updates** | Toggle checking for pending macOS system and security updates on/off. |
 | **Global Refresh** | Toggle whether refresh actions reload all SwiftBar plugins or only this monitor (Because of SwiftBar bug). |
+| **Autostart** | Toggle SwiftBar automatic startup in macOS Login Items. |
+| **Rescan & Migrate Apps** | Re-runs the migration wizard to scan `/Applications` and update the unmonitored apps list. |
+| **Manage Skipped Apps** | View, reveal in Finder, or unskip applications hidden from the Unmonitored Apps section. |
+| **Manage Ignored Apps** | View and restore pinned Homebrew formulae or ignored Cask, App Store, and Dev Tools items. |
 
 <sub>* Requires pipx 1.16.0+ for tracking. Older versions will show a Config Warning.</sub>
 
@@ -153,7 +158,7 @@ The fastest way to start is to run this command in your Terminal. It downloads a
 
 **Option A: Standard Install (GitHub)**
 ```bash
-curl -L https://github.com/pr-fuzzylogic/mac_software_updater/releases/download/v1.7.2/Installer.zip -o Installer.zip && unzip -q Installer.zip && cd mac_software_updater && chmod +x setup_mac.sh && ./setup_mac.sh
+curl -L https://github.com/pr-fuzzylogic/mac_software_updater/releases/download/v1.7.21/Installer.zip -o Installer.zip && unzip -q Installer.zip && cd mac_software_updater && chmod +x setup_mac.sh && ./setup_mac.sh
 ```
 
 **Option B: Emergency Mirror (Codeberg)**
@@ -212,11 +217,11 @@ To uninstall:
 ---
 
 ## 📝 Notes
-> **Important:** Since this script uses checksums to detect updates, modifying the code (e.g., changing icons) will trigger a "Plugin Update Available" alert. If you customize the script, please go to Preferences → Disable Self-Update to prevent your changes from being overwritten.
->
 > **Limitation:** Apple-native apps (e.g., iMovie) are often invisible to the mas CLI. While this plugin provides a workaround to monitor these "Ghost Apps," the actual update must be performed manually in the App Store.
 >
 > **Known Issue:** Apps running as iPad/iPhone wrappers on Apple Silicon are invisible to this tool. This is a limitation of the upstream `mas` command-line utility used for App Store interactions.
+>
+> **Important:** Plugin updates are detected by comparing the `<bitbar.version>` header against the remote script. Local cosmetic edits with the same version number do not trigger an update alert, and updates are only installed when you trigger them manually.
 
 ## License
 
